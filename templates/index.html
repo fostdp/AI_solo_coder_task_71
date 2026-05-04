@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药店库存补货预警系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            min-width: 100px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .stat-card.warning {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            animation: pulse 1.5s infinite;
+        }
+        
+        .stat-card.expiring {
+            background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%);
+        }
+        
+        .stat-card.expired {
+            background: linear-gradient(135deg, #8B0000 0%, #DC143C 100%);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .stat-card.warning .stat-value,
+        .stat-card.expiring .stat-value,
+        .stat-card.expired .stat-value {
+            font-size: 28px;
+            color: #fff;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-tab {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            background: #e0e0e0;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .nav-tab:hover {
+            opacity: 0.9;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 75, 43, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(250, 112, 154, 0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+        }
+        
+        .search-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .search-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .search-row:last-child {
+            margin-bottom: 0;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .sort-select {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            min-width: 140px;
+        }
+        
+        .sort-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            color: #333;
+        }
+        
+        .warning-section {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid #ff4b2b;
+        }
+        
+        .warning-section.expiring {
+            border-left-color: #ff9966;
+        }
+        
+        .warning-section.expired {
+            border-left-color: #DC143C;
+            background: rgba(220, 20, 60, 0.05);
+        }
+        
+        .warning-title {
+            color: #ff4b2b;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .warning-section.expiring .warning-title {
+            color: #ff9966;
+        }
+        
+        .warning-section.expired .warning-title {
+            color: #DC143C;
+        }
+        
+        .warning-icon {
+            font-size: 24px;
+            animation: shake 0.5s infinite;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+        
+        .list-container {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .item-card {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .item-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+        }
+        
+        .item-card.low-stock {
+            border-color: #ff4b2b;
+            background: rgba(255, 75, 43, 0.05);
+            border-left: 4px solid #ff4b2b;
+        }
+        
+        .item-card.expiring-soon {
+            border-color: #ff9966;
+            background: rgba(255, 153, 102, 0.05);
+            border-left: 4px solid #ff9966;
+        }
+        
+        .item-card.expired {
+            border-color: #DC143C;
+            background: rgba(220, 20, 60, 0.08);
+            border-left: 4px solid #DC143C;
+        }
+        
+        .item-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .item-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .item-card.low-stock .item-name {
+            color: #ff4b2b;
+        }
+        
+        .item-card.expiring-soon .item-name {
+            color: #ff9966;
+        }
+        
+        .item-card.expired .item-name {
+            color: #DC143C;
+        }
+        
+        .item-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 20px;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .detail-label {
+            color: #999;
+        }
+        
+        .detail-value {
+            font-weight: 500;
+        }
+        
+        .profit-positive {
+            color: #4caf50;
+            font-weight: bold;
+        }
+        
+        .expiry-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .expiry-normal {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+        
+        .expiry-warning {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+        
+        .expiry-danger {
+            background: #ffebee;
+            color: #f44336;
+        }
+        
+        .expiry-expired {
+            background: #dc143c;
+            color: white;
+        }
+        
+        .item-stock {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0 15px;
+            min-width: 80px;
+            text-align: right;
+        }
+        
+        .item-card.low-stock .item-stock {
+            color: #ff4b2b;
+        }
+        
+        .stock-unit {
+            font-size: 12px;
+            font-weight: normal;
+            color: #999;
+        }
+        
+        .item-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+        
+        .icon-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .sell-btn {
+            background: #4facfe;
+            color: white;
+        }
+        
+        .edit-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .delete-btn {
+            background: #ff4b2b;
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-input.error {
+            border-color: #ff4b2b;
+            background: rgba(255, 75, 43, 0.05);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+        }
+        
+        .error-message {
+            color: #ff4b2b;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .stock-warning {
+            background: rgba(255, 75, 43, 0.1);
+            border: 1px solid #ff4b2b;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            color: #ff4b2b;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .stock-warning.show {
+            display: block;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #555;
+            flex: 1;
+        }
+        
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-submit {
+            flex: 2;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.success {
+            background: #4caf50;
+        }
+        
+        .toast.error {
+            background: #f44336;
+        }
+        
+        .purchase-order {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .po-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .po-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .po-summary {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 14px;
+        }
+        
+        .po-summary-item {
+            text-align: center;
+        }
+        
+        .po-summary-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .po-group {
+            border-bottom: 1px solid #eee;
+        }
+        
+        .po-group:last-child {
+            border-bottom: none;
+        }
+        
+        .po-group-header {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .po-supplier-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .po-supplier-contact {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .po-group-total {
+            text-align: right;
+        }
+        
+        .po-group-total-label {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .po-group-total-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .po-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .po-table th,
+        .po-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .po-table th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .po-table td {
+            font-size: 14px;
+        }
+        
+        .po-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .po-footer {
+            padding: 20px;
+            background: #f8f9fa;
+            text-align: center;
+        }
+        
+        .po-total {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        
+        .po-total-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .po-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .copy-textarea {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            
+            header {
+                padding: 15px;
+                margin-bottom: 15px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .stat-card {
+                padding: 8px 12px;
+            }
+            
+            .nav-tabs {
+                gap: 3px;
+            }
+            
+            .nav-tab {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+            
+            .action-bar {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                padding: 14px;
+                font-size: 16px;
+            }
+            
+            .search-row {
+                flex-direction: column;
+            }
+            
+            .sort-select {
+                width: 100%;
+            }
+            
+            .item-card {
+                padding: 12px;
+            }
+            
+            .item-info {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .item-stock {
+                width: auto;
+                text-align: left;
+                margin: 0 0 10px 0;
+            }
+            
+            .item-actions {
+                width: 100%;
+                justify-content: space-between;
+                padding-top: 10px;
+                border-top: 1px solid #eee;
+            }
+            
+            .icon-btn {
+                width: 44px;
+                height: 44px;
+                font-size: 20px;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .po-table {
+                font-size: 12px;
+            }
+            
+            .po-table th,
+            .po-table td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏥 药店库存补货预警系统</h1>
+            <div class="stats" id="stats-container">
+                <div class="stat-card" onclick="switchTab('medicines')">
+                    <div class="stat-value" id="total-count">0</div>
+                    <div class="stat-label">药品总数</div>
+                </div>
+                <div class="stat-card" id="low-stock-card" onclick="switchTab('medicines'); showLowStockFilter()">
+                    <div class="stat-value" id="low-stock-count">0</div>
+                    <div class="stat-label">需补货</div>
+                </div>
+                <div class="stat-card" id="expiring-card" onclick="switchTab('medicines'); showExpiringFilter()">
+                    <div class="stat-value" id="expiring-count">0</div>
+                    <div class="stat-label">即将过期</div>
+                </div>
+                <div class="stat-card" id="expired-card" onclick="switchTab('medicines'); showExpiredFilter()">
+                    <div class="stat-value" id="expired-count">0</div>
+                    <div class="stat-label">已过期</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="medicines">💊 药品管理</button>
+            <button class="nav-tab" data-tab="suppliers">🏪 供应商</button>
+            <button class="nav-tab" data-tab="purchase-order">📋 进货单</button>
+        </div>
+        
+        <div class="tab-content active" id="tab-medicines">
+            <div class="action-bar">
+                <button class="btn btn-primary" onclick="openAddMedicineModal()">
+                    ➕ 添加药品
+                </button>
+                <button class="btn btn-secondary" id="po-btn" style="display: none;" onclick="switchTab('purchase-order')">
+                    📋 生成进货单
+                </button>
+                <button class="btn btn-success" onclick="refreshData()">
+                    🔄 刷新
+                </button>
+            </div>
+            
+            <div class="warning-section" id="low-stock-section">
+                <div class="warning-title">
+                    <span class="warning-icon">⚠️</span>
+                    紧急提醒：以下药品需要立即补货！
+                </div>
+                <div id="low-stock-list"></div>
+            </div>
+            
+            <div class="warning-section expiring" id="expiring-section">
+                <div class="warning-title">
+                    <span class="warning-icon">⏰</span>
+                    提醒：以下药品即将过期（3个月内）
+                </div>
+                <div id="expiring-list"></div>
+            </div>
+            
+            <div class="warning-section expired" id="expired-section">
+                <div class="warning-title">
+                    <span class="warning-icon">❌</span>
+                    警告：以下药品已过期，请立即处理！
+                </div>
+                <div id="expired-list"></div>
+            </div>
+            
+            <div class="search-bar">
+                <div class="search-row">
+                    <input type="text" class="search-input" id="medicine-search" placeholder="🔍 搜索药品名称、供应商...">
+                </div>
+                <div class="search-row">
+                    <select class="sort-select" id="medicine-sort">
+                        <option value="updated">按更新时间</option>
+                        <option value="name">按名称排序</option>
+                        <option value="stock_asc">按库存从低到高</option>
+                        <option value="stock_desc">按库存从高到低</option>
+                        <option value="expiry">按有效期排序</option>
+                        <option value="profit_desc">按毛利从高到低</option>
+                    </select>
+                    <select class="sort-select" id="medicine-filter">
+                        <option value="all">显示全部</option>
+                        <option value="low_stock">只看缺货</option>
+                        <option value="expiring">只看即将过期</option>
+                        <option value="expired">只看已过期</option>
+                        <option value="normal">只看正常</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="list-container">
+                <div class="section-title">📋 药品列表</div>
+                <div id="medicine-list"></div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="tab-suppliers">
+            <div class="action-bar">
+                <button class="btn btn-primary" onclick="openAddSupplierModal()">
+                    ➕ 添加供应商
+                </button>
+                <button class="btn btn-success" onclick="refreshSuppliers()">
+                    🔄 刷新
+                </button>
+            </div>
+            
+            <div class="list-container">
+                <div class="section-title">🏪 供应商列表</div>
+                <div id="supplier-list"></div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="tab-purchase-order">
+            <div class="action-bar">
+                <button class="btn btn-primary" onclick="generatePurchaseOrder()">
+                    🔄 重新生成
+                </button>
+            </div>
+            
+            <div id="purchase-order-container">
+                <div class="empty-state">
+                    <div class="empty-icon">📋</div>
+                    <p>点击"重新生成"按钮生成进货单</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="medicine-modal">
+        <div class="modal-content">
+            <div class="modal-title" id="medicine-modal-title">添加药品</div>
+            <form id="medicine-form">
+                <input type="hidden" id="medicine-id">
+                <div class="form-group">
+                    <label class="form-label" for="medicine-name">药品名称 *</label>
+                    <input type="text" class="form-input" id="medicine-name" placeholder="请输入药品名称" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-stock">当前库存</label>
+                        <input type="number" class="form-input" id="medicine-stock" placeholder="库存数量" value="0" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-min-stock">库存下限</label>
+                        <input type="number" class="form-input" id="medicine-min-stock" placeholder="低于此值报警" value="10" min="0">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-unit">单位</label>
+                        <input type="text" class="form-input" id="medicine-unit" placeholder="盒、瓶、片" value="盒">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-supplier">供应商</label>
+                        <select class="form-select" id="medicine-supplier">
+                            <option value="">-- 选择供应商 --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-cost-price">进货价（元）</label>
+                        <input type="number" class="form-input" id="medicine-cost-price" placeholder="进货单价" min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-sell-price">销售价（元）</label>
+                        <input type="number" class="form-input" id="medicine-sell-price" placeholder="销售单价" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-expiry-date">有效期</label>
+                        <input type="date" class="form-input" id="medicine-expiry-date">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="medicine-batch-number">批号</label>
+                        <input type="text" class="form-input" id="medicine-batch-number" placeholder="药品批号">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" onclick="closeMedicineModal()">取消</button>
+                    <button type="submit" class="btn btn-primary btn-submit">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="modal" id="supplier-modal">
+        <div class="modal-content">
+            <div class="modal-title" id="supplier-modal-title">添加供应商</div>
+            <form id="supplier-form">
+                <input type="hidden" id="supplier-id">
+                <div class="form-group">
+                    <label class="form-label" for="supplier-name">供应商名称 *</label>
+                    <input type="text" class="form-input" id="supplier-name" placeholder="请输入供应商名称" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="supplier-contact">联系人</label>
+                        <input type="text" class="form-input" id="supplier-contact" placeholder="联系人姓名">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="supplier-phone">电话</label>
+                        <input type="text" class="form-input" id="supplier-phone" placeholder="联系电话">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="supplier-address">地址</label>
+                    <input type="text" class="form-input" id="supplier-address" placeholder="供应商地址">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="supplier-remark">备注</label>
+                    <input type="text" class="form-input" id="supplier-remark" placeholder="备注信息">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" onclick="closeSupplierModal()">取消</button>
+                    <button type="submit" class="btn btn-primary btn-submit">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="modal" id="sell-modal">
+        <div class="modal-content">
+            <div class="modal-title">销售药品</div>
+            <div class="stock-warning" id="sell-stock-warning">
+                ⚠️ 该药品库存已低于下限！
+            </div>
+            <form id="sell-form">
+                <input type="hidden" id="sell-medicine-id">
+                <div class="form-group">
+                    <label class="form-label" for="sell-medicine-name">药品名称</label>
+                    <input type="text" class="form-input" id="sell-medicine-name" readonly>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="sell-current-stock">当前库存</label>
+                        <input type="text" class="form-input" id="sell-current-stock" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sell-amount">销售数量 *</label>
+                        <input type="number" class="form-input" id="sell-amount" placeholder="销售数量" value="1" min="1" required>
+                    </div>
+                </div>
+                <div class="error-message" id="sell-error">销售数量不能大于当前库存！</div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" onclick="closeSellModal()">取消</button>
+                    <button type="submit" class="btn btn-success btn-submit">确认销售</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <textarea class="copy-textarea" id="copy-textarea"></textarea>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        const API_BASE = '';
+        let allMedicines = [];
+        let allSuppliers = [];
+        let currentSellMedicine = null;
+        let purchaseOrderData = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshData();
+            
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    switchTab(this.dataset.tab);
+                });
+            });
+            
+            document.getElementById('medicine-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveMedicine();
+            });
+            
+            document.getElementById('supplier-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveSupplier();
+            });
+            
+            document.getElementById('sell-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                confirmSell();
+            });
+            
+            document.getElementById('medicine-search').addEventListener('input', renderMedicineList);
+            document.getElementById('medicine-sort').addEventListener('change', renderMedicineList);
+            document.getElementById('medicine-filter').addEventListener('change', renderMedicineList);
+            document.getElementById('sell-amount').addEventListener('input', validateSellAmount);
+        });
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.tab === tabName);
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('active', content.id === `tab-${tabName}`);
+            });
+            
+            if (tabName === 'purchase-order' && !purchaseOrderData) {
+                generatePurchaseOrder();
+            }
+        }
+        
+        function showLowStockFilter() {
+            document.getElementById('medicine-filter').value = 'low_stock';
+            renderMedicineList();
+        }
+        
+        function showExpiringFilter() {
+            document.getElementById('medicine-filter').value = 'expiring';
+            renderMedicineList();
+        }
+        
+        function showExpiredFilter() {
+            document.getElementById('medicine-filter').value = 'expired';
+            renderMedicineList();
+        }
+        
+        async function refreshData() {
+            await Promise.all([refreshMedicines(), refreshSuppliers()]);
+        }
+        
+        async function refreshMedicines() {
+            try {
+                const response = await fetch(`${API_BASE}/api/medicines`);
+                allMedicines = await response.json();
+                updateStats();
+                updateWarningSections();
+                renderMedicineList();
+            } catch (error) {
+                showToast('加载药品数据失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        async function refreshSuppliers() {
+            try {
+                const response = await fetch(`${API_BASE}/api/suppliers`);
+                allSuppliers = await response.json();
+                updateSupplierSelect();
+                renderSupplierList();
+            } catch (error) {
+                showToast('加载供应商数据失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        function updateStats() {
+            const totalCount = allMedicines.length;
+            const lowStockCount = allMedicines.filter(m => m.is_low_stock).length;
+            const expiringCount = allMedicines.filter(m => m.expiry_status === 'expiring_soon').length;
+            const expiredCount = allMedicines.filter(m => m.expiry_status === 'expired').length;
+            
+            document.getElementById('total-count').textContent = totalCount;
+            document.getElementById('low-stock-count').textContent = lowStockCount;
+            document.getElementById('expiring-count').textContent = expiringCount;
+            document.getElementById('expired-count').textContent = expiredCount;
+            
+            const lowStockCard = document.getElementById('low-stock-card');
+            const expiringCard = document.getElementById('expiring-card');
+            const expiredCard = document.getElementById('expired-card');
+            const poBtn = document.getElementById('po-btn');
+            
+            lowStockCard.classList.toggle('warning', lowStockCount > 0);
+            expiringCard.classList.toggle('expiring', expiringCount > 0);
+            expiredCard.classList.toggle('expired', expiredCount > 0);
+            poBtn.style.display = lowStockCount > 0 ? 'block' : 'none';
+        }
+        
+        function updateWarningSections() {
+            const lowStockSection = document.getElementById('low-stock-section');
+            const expiringSection = document.getElementById('expiring-section');
+            const expiredSection = document.getElementById('expired-section');
+            
+            const lowStockMedicines = allMedicines.filter(m => m.is_low_stock);
+            const expiringMedicines = allMedicines.filter(m => m.expiry_status === 'expiring_soon');
+            const expiredMedicines = allMedicines.filter(m => m.expiry_status === 'expired');
+            
+            lowStockSection.style.display = lowStockMedicines.length > 0 ? 'block' : 'none';
+            expiringSection.style.display = expiringMedicines.length > 0 ? 'block' : 'none';
+            expiredSection.style.display = expiredMedicines.length > 0 ? 'block' : 'none';
+            
+            renderSimpleList('low-stock-list', lowStockMedicines, 'stock');
+            renderSimpleList('expiring-list', expiringMedicines, 'expiry');
+            renderSimpleList('expired-list', expiredMedicines, 'expiry');
+        }
+        
+        function renderSimpleList(containerId, medicines, type) {
+            const container = document.getElementById(containerId);
+            
+            if (medicines.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>暂无数据</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = medicines
+                .sort((a, b) => {
+                    if (type === 'stock') return a.stock - b.stock;
+                    if (a.days_to_expiry === null) return 1;
+                    if (b.days_to_expiry === null) return -1;
+                    return a.days_to_expiry - b.days_to_expiry;
+                })
+                .map(m => `
+                    <div class="item-card ${type === 'stock' ? 'low-stock' : (m.expiry_status === 'expired' ? 'expired' : 'expiring-soon')}">
+                        <div class="item-info">
+                            <div class="item-name">${escapeHtml(m.name)}</div>
+                            <div class="item-details">
+                                ${type === 'stock' ? 
+                                    `<span class="detail-item"><span class="detail-label">当前库存:</span><span class="detail-value">${m.stock} ${m.unit}</span></span>
+                                     <span class="detail-item"><span class="detail-label">下限:</span><span class="detail-value">${m.min_stock}</span></span>` :
+                                    `<span class="detail-item"><span class="detail-label">有效期:</span><span class="detail-value">${m.expiry_date || '未设置'}</span></span>
+                                     ${m.days_to_expiry !== null ? `<span class="detail-item"><span class="detail-label">剩余:</span><span class="detail-value">${m.days_to_expiry}天</span></span>` : ''}`
+                                }
+                                ${m.supplier ? `<span class="detail-item"><span class="detail-label">供应商:</span><span class="detail-value">${escapeHtml(m.supplier.name)}</span></span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+        }
+        
+        function getFilteredMedicines() {
+            let result = [...allMedicines];
+            const searchKeyword = document.getElementById('medicine-search').value.trim().toLowerCase();
+            const sortMethod = document.getElementById('medicine-sort').value;
+            const filterMethod = document.getElementById('medicine-filter').value;
+            
+            if (searchKeyword) {
+                result = result.filter(m => {
+                    if (m.name.toLowerCase().includes(searchKeyword)) return true;
+                    if (m.supplier && m.supplier.name.toLowerCase().includes(searchKeyword)) return true;
+                    if (m.batch_number && m.batch_number.toLowerCase().includes(searchKeyword)) return true;
+                    return false;
+                });
+            }
+            
+            if (filterMethod === 'low_stock') {
+                result = result.filter(m => m.is_low_stock);
+            } else if (filterMethod === 'expiring') {
+                result = result.filter(m => m.expiry_status === 'expiring_soon');
+            } else if (filterMethod === 'expired') {
+                result = result.filter(m => m.expiry_status === 'expired');
+            } else if (filterMethod === 'normal') {
+                result = result.filter(m => !m.is_low_stock && m.expiry_status !== 'expired' && m.expiry_status !== 'expiring_soon');
+            }
+            
+            switch (sortMethod) {
+                case 'name':
+                    result.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+                    break;
+                case 'stock_asc':
+                    result.sort((a, b) => a.stock - b.stock);
+                    break;
+                case 'stock_desc':
+                    result.sort((a, b) => b.stock - a.stock);
+                    break;
+                case 'expiry':
+                    result.sort((a, b) => {
+                        if (!a.expiry_date) return 1;
+                        if (!b.expiry_date) return -1;
+                        return new Date(a.expiry_date) - new Date(b.expiry_date);
+                    });
+                    break;
+                case 'profit_desc':
+                    result.sort((a, b) => b.gross_profit - a.gross_profit);
+                    break;
+                case 'updated':
+                default:
+                    result.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+                    break;
+            }
+            
+            return result;
+        }
+        
+        function renderMedicineList() {
+            const container = document.getElementById('medicine-list');
+            const medicines = getFilteredMedicines();
+            
+            if (medicines.length === 0) {
+                const searchKeyword = document.getElementById('medicine-search').value.trim();
+                let message = '暂无药品数据，请点击"添加药品"开始录入';
+                if (searchKeyword) {
+                    message = `没有找到包含"${searchKeyword}"的药品`;
+                }
+                
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">💊</div>
+                        <p>${message}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = medicines.map(m => {
+                let cardClass = '';
+                if (m.expiry_status === 'expired') {
+                    cardClass = 'expired';
+                } else if (m.expiry_status === 'expiring_soon') {
+                    cardClass = 'expiring-soon';
+                } else if (m.is_low_stock) {
+                    cardClass = 'low-stock';
+                }
+                
+                let expiryBadge = '';
+                if (m.expiry_date) {
+                    let badgeClass = 'expiry-normal';
+                    if (m.expiry_status === 'expired') {
+                        badgeClass = 'expiry-expired';
+                    } else if (m.expiry_status === 'expiring_soon') {
+                        badgeClass = 'expiry-danger';
+                    }
+                    
+                    let daysText = '';
+                    if (m.days_to_expiry !== null) {
+                        if (m.days_to_expiry < 0) {
+                            daysText = `已过期${Math.abs(m.days_to_expiry)}天`;
+                        } else {
+                            daysText = `剩余${m.days_to_expiry}天`;
+                        }
+                    }
+                    
+                    expiryBadge = `<span class="expiry-badge ${badgeClass}">${m.expiry_date} ${daysText}</span>`;
+                }
+                
+                const profitDisplay = m.gross_profit > 0 ? 
+                    `<span class="profit-positive">+¥${m.gross_profit.toFixed(2)} (${m.gross_profit_margin}%)</span>` : 
+                    (m.cost_price > 0 && m.sell_price > 0 ? `<span style="color:#ff4b2b">¥${m.gross_profit.toFixed(2)}</span>` : '-');
+                
+                return `
+                    <div class="item-card ${cardClass}">
+                        <div class="item-info">
+                            <div class="item-name">${escapeHtml(m.name)} ${expiryBadge}</div>
+                            <div class="item-details">
+                                <span class="detail-item"><span class="detail-label">供应商:</span><span class="detail-value">${m.supplier ? escapeHtml(m.supplier.name) : '未设置'}</span></span>
+                                <span class="detail-item"><span class="detail-label">进货价:</span><span class="detail-value">${m.cost_price > 0 ? '¥' + m.cost_price.toFixed(2) : '-'}</span></span>
+                                <span class="detail-item"><span class="detail-label">销售价:</span><span class="detail-value">${m.sell_price > 0 ? '¥' + m.sell_price.toFixed(2) : '-'}</span></span>
+                                <span class="detail-item"><span class="detail-label">毛利:</span><span class="detail-value">${profitDisplay}</span></span>
+                                ${m.batch_number ? `<span class="detail-item"><span class="detail-label">批号:</span><span class="detail-value">${escapeHtml(m.batch_number)}</span></span>` : ''}
+                            </div>
+                        </div>
+                        <div class="item-stock">
+                            ${m.stock}<span class="stock-unit"> ${m.unit}</span>
+                            <div style="font-size:11px;color:#999">下限: ${m.min_stock}</div>
+                        </div>
+                        <div class="item-actions">
+                            <button class="icon-btn sell-btn" title="销售" onclick="openSellModal(${m.id})">🛒</button>
+                            <button class="icon-btn edit-btn" title="编辑" onclick="openEditMedicineModal(${m.id})">✏️</button>
+                            <button class="icon-btn delete-btn" title="删除" onclick="deleteMedicine(${m.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateSupplierSelect() {
+            const select = document.getElementById('medicine-supplier');
+            select.innerHTML = '<option value="">-- 选择供应商 --</option>' +
+                allSuppliers.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+        }
+        
+        function renderSupplierList() {
+            const container = document.getElementById('supplier-list');
+            
+            if (allSuppliers.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🏪</div>
+                        <p>暂无供应商数据，请点击"添加供应商"开始录入</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = allSuppliers.map(s => {
+                const medicineCount = allMedicines.filter(m => m.supplier_id === s.id).length;
+                
+                return `
+                    <div class="item-card">
+                        <div class="item-info">
+                            <div class="item-name">${escapeHtml(s.name)}</div>
+                            <div class="item-details">
+                                ${s.contact ? `<span class="detail-item"><span class="detail-label">联系人:</span><span class="detail-value">${escapeHtml(s.contact)}</span></span>` : ''}
+                                ${s.phone ? `<span class="detail-item"><span class="detail-label">电话:</span><span class="detail-value">${escapeHtml(s.phone)}</span></span>` : ''}
+                                ${s.address ? `<span class="detail-item"><span class="detail-label">地址:</span><span class="detail-value">${escapeHtml(s.address)}</span></span>` : ''}
+                                <span class="detail-item"><span class="detail-label">关联药品:</span><span class="detail-value">${medicineCount}种</span></span>
+                            </div>
+                        </div>
+                        <div class="item-actions">
+                            <button class="icon-btn edit-btn" title="编辑" onclick="openEditSupplierModal(${s.id})">✏️</button>
+                            <button class="icon-btn delete-btn" title="删除" onclick="deleteSupplier(${s.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function openAddMedicineModal() {
+            document.getElementById('medicine-modal-title').textContent = '添加药品';
+            document.getElementById('medicine-id').value = '';
+            document.getElementById('medicine-name').value = '';
+            document.getElementById('medicine-stock').value = '0';
+            document.getElementById('medicine-min-stock').value = '10';
+            document.getElementById('medicine-unit').value = '盒';
+            document.getElementById('medicine-supplier').value = '';
+            document.getElementById('medicine-cost-price').value = '';
+            document.getElementById('medicine-sell-price').value = '';
+            document.getElementById('medicine-expiry-date').value = '';
+            document.getElementById('medicine-batch-number').value = '';
+            updateSupplierSelect();
+            document.getElementById('medicine-modal').classList.add('active');
+            document.getElementById('medicine-name').focus();
+        }
+        
+        function openEditMedicineModal(id) {
+            const medicine = allMedicines.find(m => m.id === id);
+            if (!medicine) return;
+            
+            document.getElementById('medicine-modal-title').textContent = '编辑药品';
+            document.getElementById('medicine-id').value = medicine.id;
+            document.getElementById('medicine-name').value = medicine.name;
+            document.getElementById('medicine-stock').value = medicine.stock;
+            document.getElementById('medicine-min-stock').value = medicine.min_stock;
+            document.getElementById('medicine-unit').value = medicine.unit;
+            updateSupplierSelect();
+            document.getElementById('medicine-supplier').value = medicine.supplier_id || '';
+            document.getElementById('medicine-cost-price').value = medicine.cost_price > 0 ? medicine.cost_price.toFixed(2) : '';
+            document.getElementById('medicine-sell-price').value = medicine.sell_price > 0 ? medicine.sell_price.toFixed(2) : '';
+            document.getElementById('medicine-expiry-date').value = medicine.expiry_date || '';
+            document.getElementById('medicine-batch-number').value = medicine.batch_number || '';
+            document.getElementById('medicine-modal').classList.add('active');
+        }
+        
+        function closeMedicineModal() {
+            document.getElementById('medicine-modal').classList.remove('active');
+        }
+        
+        async function saveMedicine() {
+            const id = document.getElementById('medicine-id').value;
+            const name = document.getElementById('medicine-name').value.trim();
+            
+            if (!name) {
+                showToast('请输入药品名称', 'error');
+                return;
+            }
+            
+            const supplierId = document.getElementById('medicine-supplier').value;
+            const costPrice = parseFloat(document.getElementById('medicine-cost-price').value) || 0;
+            const sellPrice = parseFloat(document.getElementById('medicine-sell-price').value) || 0;
+            
+            const data = {
+                name: name,
+                stock: parseInt(document.getElementById('medicine-stock').value) || 0,
+                min_stock: parseInt(document.getElementById('medicine-min-stock').value) || 0,
+                unit: document.getElementById('medicine-unit').value.trim() || '盒',
+                supplier_id: supplierId ? parseInt(supplierId) : null,
+                cost_price: costPrice,
+                sell_price: sellPrice,
+                expiry_date: document.getElementById('medicine-expiry-date').value || null,
+                batch_number: document.getElementById('medicine-batch-number').value.trim()
+            };
+            
+            try {
+                let response;
+                if (id) {
+                    response = await fetch(`${API_BASE}/api/medicines/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch(`${API_BASE}/api/medicines`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+                
+                if (response.ok) {
+                    closeMedicineModal();
+                    await refreshMedicines();
+                    showToast(id ? '更新成功' : '添加成功', 'success');
+                } else {
+                    showToast('操作失败', 'error');
+                }
+            } catch (error) {
+                showToast('操作失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        async function deleteMedicine(id) {
+            if (!confirm('确定要删除这个药品吗？')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/medicines/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    await refreshMedicines();
+                    showToast('删除成功', 'success');
+                } else {
+                    showToast('删除失败', 'error');
+                }
+            } catch (error) {
+                showToast('删除失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        function openAddSupplierModal() {
+            document.getElementById('supplier-modal-title').textContent = '添加供应商';
+            document.getElementById('supplier-id').value = '';
+            document.getElementById('supplier-name').value = '';
+            document.getElementById('supplier-contact').value = '';
+            document.getElementById('supplier-phone').value = '';
+            document.getElementById('supplier-address').value = '';
+            document.getElementById('supplier-remark').value = '';
+            document.getElementById('supplier-modal').classList.add('active');
+            document.getElementById('supplier-name').focus();
+        }
+        
+        function openEditSupplierModal(id) {
+            const supplier = allSuppliers.find(s => s.id === id);
+            if (!supplier) return;
+            
+            document.getElementById('supplier-modal-title').textContent = '编辑供应商';
+            document.getElementById('supplier-id').value = supplier.id;
+            document.getElementById('supplier-name').value = supplier.name;
+            document.getElementById('supplier-contact').value = supplier.contact || '';
+            document.getElementById('supplier-phone').value = supplier.phone || '';
+            document.getElementById('supplier-address').value = supplier.address || '';
+            document.getElementById('supplier-remark').value = supplier.remark || '';
+            document.getElementById('supplier-modal').classList.add('active');
+        }
+        
+        function closeSupplierModal() {
+            document.getElementById('supplier-modal').classList.remove('active');
+        }
+        
+        async function saveSupplier() {
+            const id = document.getElementById('supplier-id').value;
+            const name = document.getElementById('supplier-name').value.trim();
+            
+            if (!name) {
+                showToast('请输入供应商名称', 'error');
+                return;
+            }
+            
+            const data = {
+                name: name,
+                contact: document.getElementById('supplier-contact').value.trim(),
+                phone: document.getElementById('supplier-phone').value.trim(),
+                address: document.getElementById('supplier-address').value.trim(),
+                remark: document.getElementById('supplier-remark').value.trim()
+            };
+            
+            try {
+                let response;
+                if (id) {
+                    response = await fetch(`${API_BASE}/api/suppliers/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch(`${API_BASE}/api/suppliers`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+                
+                if (response.ok) {
+                    closeSupplierModal();
+                    await refreshSuppliers();
+                    showToast(id ? '更新成功' : '添加成功', 'success');
+                } else {
+                    showToast('操作失败', 'error');
+                }
+            } catch (error) {
+                showToast('操作失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        async function deleteSupplier(id) {
+            const medicineCount = allMedicines.filter(m => m.supplier_id === id).length;
+            let confirmMsg = '确定要删除这个供应商吗？';
+            if (medicineCount > 0) {
+                confirmMsg = `该供应商关联了 ${medicineCount} 种药品，删除后这些药品的供应商将被清空。确定要删除吗？`;
+            }
+            
+            if (!confirm(confirmMsg)) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/suppliers/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    await refreshData();
+                    showToast('删除成功', 'success');
+                } else {
+                    showToast('删除失败', 'error');
+                }
+            } catch (error) {
+                showToast('删除失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        function openSellModal(id) {
+            const medicine = allMedicines.find(m => m.id === id);
+            if (!medicine) return;
+            
+            currentSellMedicine = medicine;
+            
+            document.getElementById('sell-medicine-id').value = medicine.id;
+            document.getElementById('sell-medicine-name').value = medicine.name;
+            document.getElementById('sell-current-stock').value = `${medicine.stock} ${medicine.unit}`;
+            document.getElementById('sell-amount').value = '1';
+            document.getElementById('sell-amount').max = medicine.stock;
+            
+            const warning = document.getElementById('sell-stock-warning');
+            if (medicine.is_low_stock) {
+                warning.classList.add('show');
+            } else {
+                warning.classList.remove('show');
+            }
+            
+            document.getElementById('sell-error').classList.remove('show');
+            document.getElementById('sell-amount').classList.remove('error');
+            
+            document.getElementById('sell-modal').classList.add('active');
+            document.getElementById('sell-amount').focus();
+        }
+        
+        function closeSellModal() {
+            document.getElementById('sell-modal').classList.remove('active');
+            currentSellMedicine = null;
+        }
+        
+        function validateSellAmount() {
+            const amountInput = document.getElementById('sell-amount');
+            const errorElement = document.getElementById('sell-error');
+            const amount = parseInt(amountInput.value) || 0;
+            
+            if (!currentSellMedicine) return false;
+            
+            if (amount <= 0) {
+                amountInput.classList.add('error');
+                errorElement.textContent = '销售数量必须大于0！';
+                errorElement.classList.add('show');
+                return false;
+            }
+            
+            if (amount > currentSellMedicine.stock) {
+                amountInput.classList.add('error');
+                errorElement.textContent = `销售数量不能大于当前库存(${currentSellMedicine.stock} ${currentSellMedicine.unit})！`;
+                errorElement.classList.add('show');
+                return false;
+            }
+            
+            amountInput.classList.remove('error');
+            errorElement.classList.remove('show');
+            return true;
+        }
+        
+        async function confirmSell() {
+            const id = document.getElementById('sell-medicine-id').value;
+            const amount = parseInt(document.getElementById('sell-amount').value) || 0;
+            
+            if (!currentSellMedicine) return;
+            
+            if (!validateSellAmount()) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/medicines/${id}/reduce`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: amount })
+                });
+                
+                if (response.ok) {
+                    closeSellModal();
+                    await refreshMedicines();
+                    showToast(`销售成功：${amount} ${currentSellMedicine.unit}`, 'success');
+                } else {
+                    const data = await response.json();
+                    showToast(data.error || '销售失败', 'error');
+                }
+            } catch (error) {
+                showToast('销售失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        async function generatePurchaseOrder() {
+            try {
+                const response = await fetch(`${API_BASE}/api/purchase-order`);
+                purchaseOrderData = await response.json();
+                renderPurchaseOrder();
+            } catch (error) {
+                showToast('生成进货单失败', 'error');
+                console.error('Error:', error);
+            }
+        }
+        
+        function renderPurchaseOrder() {
+            const container = document.getElementById('purchase-order-container');
+            
+            if (!purchaseOrderData || purchaseOrderData.groups.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">✅</div>
+                        <p>所有药品库存充足，无需进货！</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let groupsHtml = purchaseOrderData.groups.map(group => `
+                <div class="po-group">
+                    <div class="po-group-header">
+                        <div>
+                            <div class="po-supplier-name">${escapeHtml(group.supplier.name)}</div>
+                            <div class="po-supplier-contact">
+                                ${group.supplier.contact ? `联系人: ${escapeHtml(group.supplier.contact)}` : ''}
+                                ${group.supplier.phone ? ` | 电话: ${escapeHtml(group.supplier.phone)}` : ''}
+                            </div>
+                        </div>
+                        <div class="po-group-total">
+                            <div class="po-group-total-label">${group.total_items} 种药品</div>
+                            ${group.estimated_total > 0 ? `<div class="po-group-total-value">预估 ¥${group.estimated_total.toFixed(2)}</div>` : ''}
+                        </div>
+                    </div>
+                    <table class="po-table">
+                        <thead>
+                            <tr>
+                                <th>药品名称</th>
+                                <th>当前库存</th>
+                                <th>下限</th>
+                                <th>建议进货</th>
+                                <th>进货价</th>
+                                <th>预估金额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${group.medicines.map(m => `
+                                <tr>
+                                    <td>${escapeHtml(m.name)}</td>
+                                    <td>${m.current_stock} ${m.unit}</td>
+                                    <td>${m.min_stock}</td>
+                                    <td style="font-weight:bold;color:#667eea">${m.quantity_needed} ${m.unit}</td>
+                                    <td>${m.cost_price > 0 ? '¥' + m.cost_price.toFixed(2) : '-'}</td>
+                                    <td>${m.estimated_cost > 0 ? '¥' + m.estimated_cost.toFixed(2) : '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `).join('');
+            
+            container.innerHTML = `
+                <div class="purchase-order">
+                    <div class="po-header">
+                        <div class="po-title">📋 进货单</div>
+                        <div class="po-summary">
+                            <div class="po-summary-item">
+                                <div class="po-summary-value">${purchaseOrderData.total_medicines}</div>
+                                <div class="stat-label">需进货品种</div>
+                            </div>
+                            <div class="po-summary-item">
+                                <div class="po-summary-value">${purchaseOrderData.groups.length}</div>
+                                <div class="stat-label">供应商数</div>
+                            </div>
+                            ${purchaseOrderData.total_estimated > 0 ? `
+                            <div class="po-summary-item">
+                                <div class="po-summary-value">¥${purchaseOrderData.total_estimated.toFixed(2)}</div>
+                                <div class="stat-label">预估总金额</div>
+                            </div>
+                            ` : ''}
+                        </div>
+                        <div style="font-size:12px;color:rgba(255,255,255,0.8);margin-top:10px">
+                            生成时间: ${purchaseOrderData.generated_at}
+                        </div>
+                    </div>
+                    ${groupsHtml}
+                    <div class="po-footer">
+                        <div class="po-total">
+                            ${purchaseOrderData.total_estimated > 0 ? `预估总金额: <span class="po-total-value">¥${purchaseOrderData.total_estimated.toFixed(2)}</span>` : ''}
+                        </div>
+                        <div class="po-actions">
+                            <button class="btn btn-primary" onclick="copyPurchaseOrder()">
+                                📋 复制进货单
+                            </button>
+                            <button class="btn btn-success" onclick="sharePurchaseOrder()">
+                                📤 分享格式
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function generatePurchaseOrderText() {
+            if (!purchaseOrderData || purchaseOrderData.groups.length === 0) {
+                return '所有药品库存充足，无需进货！';
+            }
+            
+            let text = `【药店进货单】\n`;
+            text += `生成时间: ${purchaseOrderData.generated_at}\n`;
+            text += `共 ${purchaseOrderData.total_medicines} 种药品，${purchaseOrderData.groups.length} 家供应商\n`;
+            if (purchaseOrderData.total_estimated > 0) {
+                text += `预估总金额: ¥${purchaseOrderData.total_estimated.toFixed(2)}\n`;
+            }
+            text += `\n${'='.repeat(50)}\n\n`;
+            
+            purchaseOrderData.groups.forEach((group, index) => {
+                text += `【供应商 ${index + 1}】${escapeHtml(group.supplier.name)}\n`;
+                if (group.supplier.contact) {
+                    text += `联系人: ${escapeHtml(group.supplier.contact)}\n`;
+                }
+                if (group.supplier.phone) {
+                    text += `电话: ${escapeHtml(group.supplier.phone)}\n`;
+                }
+                text += `\n`;
+                
+                text += `药品列表:\n`;
+                text += `${'-'.repeat(40)}\n`;
+                
+                group.medicines.forEach((m, mIndex) => {
+                    text += `${mIndex + 1}. ${escapeHtml(m.name)}\n`;
+                    text += `   当前库存: ${m.current_stock} ${m.unit} | 下限: ${m.min_stock}\n`;
+                    text += `   建议进货: ${m.quantity_needed} ${m.unit}`;
+                    if (m.cost_price > 0) {
+                        text += ` | 进货价: ¥${m.cost_price.toFixed(2)}`;
+                    }
+                    if (m.estimated_cost > 0) {
+                        text += ` | 预估: ¥${m.estimated_cost.toFixed(2)}`;
+                    }
+                    text += `\n\n`;
+                });
+                
+                if (group.estimated_total > 0) {
+                    text += `该供应商预估: ¥${group.estimated_total.toFixed(2)}\n`;
+                }
+                text += `${'='.repeat(50)}\n\n`;
+            });
+            
+            return text;
+        }
+        
+        function copyPurchaseOrder() {
+            const text = generatePurchaseOrderText();
+            const textarea = document.getElementById('copy-textarea');
+            textarea.value = text;
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast('进货单已复制到剪贴板', 'success');
+            } catch (err) {
+                showToast('复制失败，请手动选择复制', 'error');
+            }
+        }
+        
+        function sharePurchaseOrder() {
+            const text = generatePurchaseOrderText();
+            if (navigator.share) {
+                navigator.share({
+                    title: '药店进货单',
+                    text: text
+                }).catch(() => {
+                    copyPurchaseOrder();
+                });
+            } else {
+                copyPurchaseOrder();
+            }
+        }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
